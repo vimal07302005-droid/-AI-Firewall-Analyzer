@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center border-bottom pb-2">
+        <h2>Security Reports</h2>
+        <div>
+            <a href="{{ url_for('export_pdf') }}" class="btn btn-danger me-2"><i class="fa-solid fa-file-pdf me-2"></i>Export PDF</a>
+            <a href="{{ url_for('export_csv') }}" class="btn btn-success"><i class="fa-solid fa-file-csv me-2"></i>Export CSV</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Source IP</th>
+                                <th>Dest IP</th>
+                                <th>Port (Src/Dst)</th>
+                                <th>Protocol</th>
+                                <th>Action</th>
+                                <th>Risk Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if logs %}
+                                {% for log in logs %}
+                                <tr>
+                                    <td>{{ log.timestamp }}</td>
+                                    <td>{{ log.source_ip }}</td>
+                                    <td>{{ log.dest_ip }}</td>
+                                    <td>{{ log.source_port }} / {{ log.dest_port }}</td>
+                                    <td>{{ log.protocol }}</td>
+                                    <td>
+                                        {% if log.action.lower() == 'allow' %}
+                                            <span class="badge bg-success">Allow</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">{{ log.action }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if log.risk_level == 'Low' %}
+                                            <span class="badge bg-success">Low</span>
+                                        {% elif log.risk_level == 'Medium' %}
+                                            <span class="badge bg-warning text-dark">Medium</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">High</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">No logs analyzed yet. Please upload logs.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

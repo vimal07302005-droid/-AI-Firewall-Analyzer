@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row align-items-center vh-100 mt-n5">
+    <div class="col-md-6">
+        <h1 class="display-4 fw-bold">AI-Powered Network Threat Detection</h1>
+        <p class="lead text-muted mt-3">Advanced anomaly detection and firewall log analysis using Machine Learning to identify port scanning, brute-force attacks, and suspicious behavior in real-time.</p>
+        <div class="mt-4">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg px-4 me-2">Go to Dashboard</a>
+            <a href="{{ url_for('upload') }}" class="btn btn-outline-secondary btn-lg px-4">Upload Logs</a>
+        </div>
+    </div>
+    <div class="col-md-6 text-center">
+        <!-- Placeholder for a nice hero graphic -->
+        <i class="fa-solid fa-network-wired text-primary" style="font-size: 15rem; opacity: 0.8;"></i>
+    </div>
+</div>
+{% endblock %}

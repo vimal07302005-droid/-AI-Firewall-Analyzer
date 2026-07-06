@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fa-solid fa-cloud-arrow-up me-2"></i>Upload Firewall Logs</h4>
+            </div>
+            <div class="card-body p-5 text-center">
+                <p class="lead">Upload your firewall log file (CSV or TXT) to begin AI analysis.</p>
+                <form action="/upload" method="post" enctype="multipart/form-data" class="mt-4">
+                    <div class="mb-4">
+                        <input class="form-control form-control-lg" type="file" id="logFile" name="logFile" accept=".csv, .txt, .log" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="fa-solid fa-microchip me-2"></i>Analyze Logs
+                    </button>
+                </form>
+                <div class="mt-4 text-start text-muted small">
+                    <p class="mb-1"><strong>Supported formats:</strong> .csv, .log</p>
+                    <p class="mb-0"><strong>Required columns (for CSV):</strong> Timestamp, Source IP, Destination IP, Source Port, Destination Port, Protocol, Action</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
