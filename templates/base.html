@@ -18,7 +18,7 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('index') }}">
-                <i class="fa-solid fa-shield-halved text-primary me-2"></i>AI Firewall Analyzer
+                <i class="fa-solid fa-shield-halved text-primary me-2"></i>Mini SIEM Platform
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -30,16 +30,25 @@
                     </li>
                     {% if current_user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                        <a class="nav-link" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-chart-line me-1"></i> Dashboard</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('upload') }}">Upload Logs</a>
+                        <a class="nav-link" href="{{ url_for('search') }}"><i class="fa-solid fa-magnifying-glass me-1"></i> Search</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('report') }}">Reports</a>
+                        <a class="nav-link" href="{{ url_for('alerts') }}"><i class="fa-solid fa-bell me-1"></i> Alerts</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-danger" href="{{ url_for('logout') }}">Logout ({{ current_user.username }})</a>
+                        <a class="nav-link" href="{{ url_for('incidents') }}"><i class="fa-solid fa-clipboard-list me-1"></i> Incidents</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('upload') }}"><i class="fa-solid fa-upload me-1"></i> Upload</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('report') }}"><i class="fa-solid fa-file-pdf me-1"></i> Reports</a>
+                    </li>
+                    <li class="nav-item ms-3 border-start ps-3">
+                        <a class="nav-link text-danger" href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket me-1"></i> Logout ({{ current_user.username }})</a>
                     </li>
                     {% else %}
                     <li class="nav-item">

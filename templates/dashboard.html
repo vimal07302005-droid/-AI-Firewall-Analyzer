@@ -3,63 +3,110 @@
 {% block head %}
 <!-- Plotly.js -->
 <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<style>
+    body {
+        background-color: #f4f6f9;
+    }
+    .soc-card {
+        border-radius: 8px;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+    }
+    .soc-card:hover {
+        transform: translateY(-2px);
+    }
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    .soc-header {
+        background-color: #2c3e50;
+        color: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <h2 class="border-bottom pb-2">Security Dashboard</h2>
+<div class="soc-header d-flex justify-content-between align-items-center">
+    <div>
+        <h2 class="mb-0"><i class="fa-solid fa-shield-halved me-2"></i> SIEM Security Operations Center</h2>
+        <p class="mb-0 text-light opacity-75">Real-time Threat Monitoring & Incident Response</p>
+    </div>
+    <div>
+        <span class="badge bg-success fs-6"><i class="fa-solid fa-circle-check me-1"></i> System Active</span>
     </div>
 </div>
 
 <div class="row mb-4">
     <!-- Stat Cards -->
     <div class="col-md-3">
-        <div class="card bg-primary text-white mb-3">
+        <div class="card soc-card bg-white mb-3 border-start border-4 border-primary">
             <div class="card-body">
-                <h5 class="card-title">Total Logs</h5>
-                <h2 class="mb-0" id="totalLogs">{{ total_logs }}</h2>
+                <h6 class="text-muted text-uppercase fw-bold mb-2">Total Events Parsed</h6>
+                <div class="d-flex align-items-center">
+                    <div class="stat-value text-primary">{{ total_logs }}</div>
+                    <i class="fa-solid fa-server fa-2x text-muted ms-auto opacity-25"></i>
+                </div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card bg-success text-white mb-3">
+        <div class="card soc-card bg-white mb-3 border-start border-4 border-success">
             <div class="card-body">
-                <h5 class="card-title">Allowed Connections</h5>
-                <h2 class="mb-0" id="allowedConnections">{{ allowed }}</h2>
+                <h6 class="text-muted text-uppercase fw-bold mb-2">Allowed Traffic</h6>
+                <div class="d-flex align-items-center">
+                    <div class="stat-value text-success">{{ allowed }}</div>
+                    <i class="fa-solid fa-check-circle fa-2x text-muted ms-auto opacity-25"></i>
+                </div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card bg-warning text-dark mb-3">
+        <div class="card soc-card bg-white mb-3 border-start border-4 border-warning">
             <div class="card-body">
-                <h5 class="card-title">Blocked Connections</h5>
-                <h2 class="mb-0" id="blockedConnections">{{ blocked }}</h2>
+                <h6 class="text-muted text-uppercase fw-bold mb-2">Blocked Traffic</h6>
+                <div class="d-flex align-items-center">
+                    <div class="stat-value text-warning">{{ blocked }}</div>
+                    <i class="fa-solid fa-ban fa-2x text-muted ms-auto opacity-25"></i>
+                </div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card bg-danger text-white mb-3">
+        <div class="card soc-card bg-white mb-3 border-start border-4 border-danger">
             <div class="card-body">
-                <h5 class="card-title">High Risk Alerts</h5>
-                <h2 class="mb-0" id="highRiskAlerts">{{ high_risk }}</h2>
+                <h6 class="text-danger text-uppercase fw-bold mb-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Critical AI Alerts</h6>
+                <div class="d-flex align-items-center">
+                    <div class="stat-value text-danger">{{ high_risk }}</div>
+                    <i class="fa-solid fa-skull-crossbones fa-2x text-danger ms-auto opacity-25"></i>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <div class="row">
+    <!-- Charts Column -->
     <div class="col-md-8">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Traffic Overview</h5>
-            </div>
+        <div class="card soc-card mb-4">
             <div class="card-body">
                 {% if charts %}
-                    <div id="chart-action" style="height: 350px;"></div>
-                    <div class="row mt-4">
-                        <div class="col-md-6">
+                    <div class="row">
+                        <div class="col-md-6 border-end border-bottom pb-3">
+                            <div id="chart-attack" style="height: 300px;"></div>
+                        </div>
+                        <div class="col-md-6 border-bottom pb-3">
                             <div id="chart-risk" style="height: 300px;"></div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-6 border-end">
+                            <div id="chart-action" style="height: 300px;"></div>
                         </div>
                         <div class="col-md-6">
                             <div id="chart-proto" style="height: 300px;"></div>
@@ -67,28 +114,59 @@
                     </div>
                 {% else %}
                     <div style="height: 400px; display:flex; justify-content:center; align-items:center;">
-                        <p class="text-muted">No data available. Please upload logs.</p>
+                        <div class="text-center">
+                            <i class="fa-solid fa-satellite-dish fa-3x text-muted mb-3"></i>
+                            <p class="text-muted fs-5">No telemetry data. Awaiting log ingestion...</p>
+                        </div>
                     </div>
                 {% endif %}
             </div>
         </div>
     </div>
+    
+    <!-- Sidebar Column -->
     <div class="col-md-4">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Top Suspicious IPs (High Risk)</h5>
+        <!-- Live Alert Feed -->
+        <div class="card soc-card mb-4 border-danger">
+            <div class="card-header bg-danger text-white fw-bold">
+                <i class="fa-solid fa-bolt me-2"></i> Live Threat Feed
             </div>
-            <div class="card-body">
+            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                <ul class="list-group list-group-flush">
+                    {% if recent_threats %}
+                        {% for threat in recent_threats %}
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-danger">{{ threat.attack_type }}</span>
+                                <small class="text-muted">{{ threat.timestamp }}</small>
+                            </div>
+                            <div class="fw-bold text-dark">{{ threat.source_ip }} &rarr; {{ threat.dest_ip }}</div>
+                            <small class="text-muted">Confidence: {{ threat.confidence_score }}%</small>
+                        </li>
+                        {% endfor %}
+                    {% else %}
+                        <li class="list-group-item text-muted text-center py-4">No active threats detected.</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Top Attackers -->
+        <div class="card soc-card mb-4">
+            <div class="card-header bg-dark text-white fw-bold">
+                <i class="fa-solid fa-crosshairs me-2"></i> Top Attacker IPs
+            </div>
+            <div class="card-body p-0">
                 <ul class="list-group list-group-flush" id="suspiciousIpsList">
                     {% if top_ips %}
                         {% for ip, count in top_ips %}
                         <li class="list-group-item d-flex justify-content-between align-items-center">
-                            {{ ip }}
-                            <span class="badge bg-danger rounded-pill">{{ count }} hits</span>
+                            <span class="font-monospace">{{ ip }}</span>
+                            <span class="badge bg-dark rounded-pill">{{ count }} events</span>
                         </li>
                         {% endfor %}
                     {% else %}
-                        <li class="list-group-item text-muted">No suspicious activity detected.</li>
+                        <li class="list-group-item text-muted text-center py-4">No suspicious activity detected.</li>
                     {% endif %}
                 </ul>
             </div>
@@ -100,12 +178,15 @@
 {% block scripts %}
 {% if charts %}
 <script>
-    var action_chart = {{ charts.action_pie | safe }};
-    Plotly.newPlot('chart-action', action_chart.data, action_chart.layout, {responsive: true});
+    var attack_chart = {{ charts.attack_bar | safe }};
+    Plotly.newPlot('chart-attack', attack_chart.data, attack_chart.layout, {responsive: true});
     
-    var risk_chart = {{ charts.risk_bar | safe }};
+    var risk_chart = {{ charts.risk_gauge | safe }};
     Plotly.newPlot('chart-risk', risk_chart.data, risk_chart.layout, {responsive: true});
     
+    var action_chart = {{ charts.action_pie | safe }};
+    Plotly.newPlot('chart-action', action_chart.data, action_chart.layout, {responsive: true});
+
     var proto_chart = {{ charts.proto_donut | safe }};
     Plotly.newPlot('chart-proto', proto_chart.data, proto_chart.layout, {responsive: true});
 </script>

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import random
 import os
 
-def generate_dataset(num_records=5000, output_file='dataset/firewall_logs.csv'):
+def generate_dataset(num_records=5000, output_file='dataset/siem_logs.csv'):
     # Ensure directory exists
     os.makedirs(os.path.dirname(output_file), exist_ok=True)
     
@@ -27,6 +27,7 @@ def generate_dataset(num_records=5000, output_file='dataset/firewall_logs.csv'):
         
         # 80% normal traffic, 20% suspicious/attack traffic
         is_attack = random.random() < 0.2
+        target_attack_type = 'Normal'
         
         if not is_attack:
             # Normal traffic profile
@@ -37,10 +38,11 @@ def generate_dataset(num_records=5000, output_file='dataset/firewall_logs.csv'):
             protocol = 'TCP' if dst_port in [80, 443, 22] else random.choice(protocols)
             action = 'Allow' if random.random() < 0.9 else 'Drop'
         else:
-            # Attack profile (Port scanning, Brute force, etc.)
-            attack_type = random.choice(['port_scan', 'brute_force', 'ddos'])
+            # Attack profile
+            attack_type = random.choice(['Port Scan', 'Brute Force', 'DDoS', 'SQL Injection'])
+            target_attack_type = attack_type
             
-            if attack_type == 'port_scan':
+            if attack_type == 'Port Scan':
                 src_ip = random.choice(external_ips)
                 dst_ip = random.choice(internal_ips)
                 src_port = random.randint(1024, 65535)
@@ -48,7 +50,7 @@ def generate_dataset(num_records=5000, output_file='dataset/firewall_logs.csv'):
                 protocol = 'TCP'
                 action = 'Drop'
                 
-            elif attack_type == 'brute_force':
+            elif attack_type == 'Brute Force':
                 src_ip = random.choice(external_ips)
                 dst_ip = random.choice(internal_ips)
                 src_port = random.randint(1024, 65535)
@@ -56,7 +58,15 @@ def generate_dataset(num_records=5000, output_file='dataset/firewall_logs.csv'):
                 protocol = 'TCP'
                 action = 'Drop' if random.random() < 0.8 else 'Allow'
                 
-            else: # ddos
+            elif attack_type == 'SQL Injection':
+                src_ip = random.choice(external_ips)
+                dst_ip = random.choice(internal_ips)
+                src_port = random.randint(1024, 65535)
+                dst_port = 80 # Web traffic
+                protocol = 'TCP'
+                action = 'Allow' if random.random() < 0.3 else 'Drop' # WAF might catch it
+                
+            else: # DDoS
                 src_ip = random.choice(external_ips)
                 dst_ip = random.choice(internal_ips)
                 src_port = random.randint(1024, 65535)
@@ -71,7 +81,8 @@ def generate_dataset(num_records=5000, output_file='dataset/firewall_logs.csv'):
             'Source Port': src_port,
             'Destination Port': dst_port,
             'Protocol': protocol,
-            'Action': action
+            'Action': action,
+            'Target_Attack_Type': target_attack_type
         })
         
     df = pd.DataFrame(data)

@@ -2,6 +2,7 @@ import pandas as pd
 import joblib
 import os
 import sys
+import numpy as np
 
 # Ensure we can import from preprocessing
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -21,10 +22,12 @@ class ThreatPredictor:
     def predict(self, df):
         """
         Takes a dataframe of raw firewall logs, processes them, 
-        and returns the dataframe with an added 'Risk Level' column.
+        and returns the dataframe with added 'Risk Level', 'Attack Type', and 'Confidence Score' columns.
         """
         if self.model is None:
             df['Risk Level'] = 'Unknown'
+            df['Attack Type'] = 'Unknown'
+            df['Confidence Score'] = 0.0
             return df
             
         # Keep original to return later
@@ -33,9 +36,9 @@ class ThreatPredictor:
         # Clean
         df = clean_firewall_data(df)
         
-        # Engineer features manually since we need to handle unseen labels safely
-        # If a protocol wasn't seen during training, we default to 0
         protocol_encoder = self.encoders['protocol']
+        action_encoder = self.encoders['action']
+        target_encoder = self.encoders['target']
         
         def safe_encode(val, encoder):
             if val in encoder.classes_:
@@ -44,33 +47,45 @@ class ThreatPredictor:
                 return 0 # Default fallback
                 
         df['Protocol_Encoded'] = df['Protocol'].apply(lambda x: safe_encode(x, protocol_encoder))
+        df['Action_Encoded'] = df['Action'].apply(lambda x: safe_encode(x, action_encoder))
         
-        feature_cols = ['Source Port', 'Destination Port', 'Protocol_Encoded']
+        feature_cols = ['Source Port', 'Destination Port', 'Protocol_Encoded', 'Action_Encoded']
         
         # If columns are missing, return unknown
         for col in feature_cols:
             if col not in df.columns:
                 original_df['Risk Level'] = 'Error'
+                original_df['Attack Type'] = 'Error'
+                original_df['Confidence Score'] = 0.0
                 return original_df
                 
         X = df[feature_cols]
         X_scaled = self.scaler.transform(X)
         
-        # Predict (-1 is anomaly, 1 is normal)
-        predictions = self.model.predict(X_scaled)
-        anomaly_scores = self.model.score_samples(X_scaled)
+        # Predict attack type encoded values
+        predictions_encoded = self.model.predict(X_scaled)
+        probabilities = self.model.predict_proba(X_scaled)
+        
+        # Map back to string labels
+        predictions_labels = target_encoder.inverse_transform(predictions_encoded)
         
         risk_levels = []
-        for pred, score in zip(predictions, anomaly_scores):
-            if pred == 1:
+        confidence_scores = []
+        
+        for i, label in enumerate(predictions_labels):
+            confidence = np.max(probabilities[i]) * 100
+            confidence_scores.append(round(confidence, 2))
+            
+            if label == 'Normal':
                 risk_levels.append('Low')
+            elif label == 'Port Scan':
+                risk_levels.append('Medium')
             else:
-                # If it's an anomaly, determine severity based on score
-                # The lower the score, the more abnormal
-                if score < -0.6:
-                    risk_levels.append('High')
-                else:
-                    risk_levels.append('Medium')
+                # DDoS, Brute Force, SQL Injection
+                risk_levels.append('High')
                     
+        original_df['Attack Type'] = predictions_labels
         original_df['Risk Level'] = risk_levels
+        original_df['Confidence Score'] = confidence_scores
+        
         return original_df

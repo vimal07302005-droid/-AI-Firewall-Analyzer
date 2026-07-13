@@ -6,7 +6,7 @@ import json
 import os
 
 from config import Config
-from utils.database import db, User, FirewallLog
+from utils.database import db, User, LogEvent, Alert, Incident, ThreatIntel
 from utils.predictor import ThreatPredictor
 from utils.charts import generate_dashboard_charts
 
@@ -90,7 +90,7 @@ def logout():
 @login_required
 def dashboard():
     # Fetch data from DB
-    logs = FirewallLog.query.all()
+    logs = LogEvent.query.all()
     
     # Calculate Stats
     total_logs = len(logs)
@@ -105,12 +105,16 @@ def dashboard():
         ip_counts[log.source_ip] = ip_counts.get(log.source_ip, 0) + 1
     top_ips = sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:5]
     
+    # Get recent live threats for the feed
+    recent_threats = LogEvent.query.filter_by(risk_level='High').order_by(LogEvent.id.desc()).limit(10).all()
+    
     # Generate Charts
     if total_logs > 0:
         df = pd.DataFrame([{
             'action': log.action,
             'risk_level': log.risk_level,
-            'protocol': log.protocol
+            'protocol': log.protocol,
+            'attack_type': getattr(log, 'attack_type', 'Unknown')
         } for log in logs])
         charts = generate_dashboard_charts(df)
     else:
@@ -122,6 +126,7 @@ def dashboard():
                            blocked=blocked, 
                            high_risk=high_risk,
                            top_ips=top_ips,
+                           recent_threats=recent_threats,
                            charts=charts)
 
 @app.route('/upload', methods=['GET', 'POST'])
@@ -149,22 +154,39 @@ def upload():
                 # 2. Run AI Prediction
                 scored_df = predictor.predict(df)
                 
+                from utils.threat_intel import enrich_ip
                 # 3. Save to Database
                 for _, row in scored_df.iterrows():
-                    log_entry = FirewallLog(
+                    source_ip = str(row['Source IP'])
+                    intel = enrich_ip(source_ip)
+                    
+                    log_entry = LogEvent(
                         timestamp=str(row['Timestamp']),
-                        source_ip=str(row['Source IP']),
+                        source_ip=source_ip,
                         dest_ip=str(row['Destination IP']),
                         source_port=int(row['Source Port']),
                         dest_port=int(row['Destination Port']),
                         protocol=str(row['Protocol']),
                         action=str(row['Action']),
-                        risk_level=str(row['Risk Level'])
+                        risk_level=str(row['Risk Level']),
+                        attack_type=str(row['Attack Type']),
+                        confidence_score=float(row['Confidence Score']),
+                        country=intel['country'],
+                        isp=intel['isp']
                     )
                     db.session.add(log_entry)
+                    
                 db.session.commit()
                 
-                flash(f'Successfully analyzed {len(scored_df)} logs using AI!', 'success')
+                # Generate Alerts for any newly inserted high-risk logs
+                from utils.alerting import generate_alerts
+                # Fetch the freshly inserted logs to pass to the alerter
+                # A robust way is to just pass the logs we just created, but we need their IDs.
+                # Since we just committed, we can query the latest ones.
+                recent_logs = LogEvent.query.order_by(LogEvent.id.desc()).limit(len(scored_df)).all()
+                num_alerts = generate_alerts(recent_logs)
+                
+                flash(f'Successfully analyzed {len(scored_df)} logs. Generated {num_alerts} alerts!', 'success')
                 return redirect(url_for('dashboard'))
                 
             except Exception as e:
@@ -179,8 +201,76 @@ def upload():
 @app.route('/report')
 @login_required
 def report():
-    logs = FirewallLog.query.order_by(FirewallLog.id.desc()).limit(100).all()
+    logs = LogEvent.query.order_by(LogEvent.id.desc()).limit(100).all()
     return render_template('report.html', logs=logs)
+
+@app.route('/search', methods=['GET'])
+@login_required
+def search():
+    query = LogEvent.query
+    
+    ip_filter = request.args.get('ip')
+    if ip_filter:
+        query = query.filter((LogEvent.source_ip == ip_filter) | (LogEvent.dest_ip == ip_filter))
+        
+    attack_filter = request.args.get('attack')
+    if attack_filter:
+        query = query.filter(LogEvent.attack_type == attack_filter)
+        
+    risk_filter = request.args.get('risk')
+    if risk_filter:
+        query = query.filter(LogEvent.risk_level == risk_filter)
+        
+    results = query.order_by(LogEvent.id.desc()).limit(200).all()
+    
+    return render_template('search.html', results=results)
+
+@app.route('/incidents', methods=['GET', 'POST'])
+@login_required
+def incidents():
+    if request.method == 'POST':
+        title = request.form.get('title')
+        description = request.form.get('description')
+        severity = request.form.get('severity')
+        
+        new_incident = Incident(
+            title=title,
+            description=description,
+            severity=severity,
+            assigned_to=current_user.id
+        )
+        db.session.add(new_incident)
+        db.session.commit()
+        flash('Incident successfully created and assigned to you.', 'success')
+        return redirect(url_for('incidents'))
+        
+    all_incidents = Incident.query.order_by(Incident.created_at.desc()).all()
+    return render_template('incidents.html', incidents=all_incidents)
+
+@app.route('/incident/<int:id>/update', methods=['POST'])
+@login_required
+def update_incident(id):
+    incident = Incident.query.get_or_404(id)
+    new_status = request.form.get('status')
+    if new_status:
+        incident.status = new_status
+        db.session.commit()
+        flash(f'Incident #{id} status updated to {new_status}.', 'success')
+    return redirect(url_for('incidents'))
+
+@app.route('/alerts')
+@login_required
+def alerts():
+    all_alerts = Alert.query.order_by(Alert.created_at.desc()).limit(100).all()
+    return render_template('alerts.html', alerts=all_alerts)
+
+@app.route('/alert/<int:alert_id>/read', methods=['POST'])
+@login_required
+def mark_alert_read(alert_id):
+    alert = Alert.query.get_or_404(alert_id)
+    alert.is_read = True
+    db.session.commit()
+    return redirect(url_for('alerts'))
 
 from flask import send_file, Response
 from utils.pdf_report import generate_pdf_report
@@ -190,7 +280,7 @@ from io import StringIO
 @app.route('/export/pdf')
 @login_required
 def export_pdf():
-    logs = FirewallLog.query.order_by(FirewallLog.id.desc()).all()
+    logs = LogEvent.query.order_by(LogEvent.id.desc()).all()
     if not logs:
         flash("No data to export.", "warning")
         return redirect(url_for('report'))
@@ -203,7 +293,7 @@ def export_pdf():
 @app.route('/export/csv')
 @login_required
 def export_csv():
-    logs = FirewallLog.query.order_by(FirewallLog.id.desc()).all()
+    logs = LogEvent.query.order_by(LogEvent.id.desc()).all()
     
     def generate():
         data = StringIO()
@@ -227,5 +317,13 @@ def export_csv():
     response.headers.set("Content-Disposition", "attachment", filename="firewall_logs_export.csv")
     return response
 
+import threading
+from utils.log_monitor import start_monitoring
+
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    # Start SIEM live log monitor in background
+    live_logs_dir = os.path.join(app.config['BASE_DIR'], 'live_logs')
+    monitor_thread = threading.Thread(target=start_monitoring, args=(live_logs_dir, app.app_context), daemon=True)
+    monitor_thread.start()
+    
+    app.run(debug=True, port=5000, use_reloader=False) # Disable reloader so it doesn't spawn twice

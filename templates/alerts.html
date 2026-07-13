@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fa-solid fa-bell me-2 text-danger"></i> System Alerts</h2>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Severity</th>
+                        <th>Alert Message</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr class="{% if not alert.is_read %}table-warning{% endif %}">
+                        <td>{{ alert.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            <span class="badge bg-danger">{{ alert.severity }}</span>
+                        </td>
+                        <td class="fw-bold">{{ alert.message }}</td>
+                        <td>
+                            {% if alert.is_read %}
+                                <span class="text-muted"><i class="fa-solid fa-check-double me-1"></i>Read</span>
+                            {% else %}
+                                <span class="text-danger fw-bold"><i class="fa-solid fa-envelope me-1"></i>Unread</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not alert.is_read %}
+                            <form method="POST" action="{{ url_for('mark_alert_read', alert_id=alert.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success">Mark as Read</button>
+                            </form>
+                            {% else %}
+                                - 
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">No alerts have been generated.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
